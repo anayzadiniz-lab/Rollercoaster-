@@ -386,7 +386,8 @@ lampPositions.forEach(([lx, lz]) => {
 });
 
 // Trilha sonora via arquivo de áudio do repositório
-const bgMusic = new Audio('./audio.mp3'); // Troque 'audio.mp3' pelo nome exato do seu arquivo
+const trackFile = 'Intro + SWIM (BTS ARIRANG WORLD TOUR Ver.) Studio Ver. - Joshi Archive (BTS).mp3';
+const bgMusic = new Audio(`./${encodeURIComponent(trackFile)}`);
 bgMusic.loop = true;
 bgMusic.volume = 0.45; // Volume de 0.0 a 1.0
 
