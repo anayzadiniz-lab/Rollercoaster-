@@ -385,100 +385,35 @@ lampPositions.forEach(([lx, lz]) => {
   scene.add(bulb);
 });
 
-// Trilha sonora sintética (Web Audio API: arpeggio noturno + som dinâmico do trilho)
-let audioCtx = null;
+// Trilha sonora via arquivo de áudio do repositório
+const bgMusic = new Audio('./audio.mp3'); // Troque 'audio.mp3' pelo nome exato do seu arquivo
+bgMusic.loop = true;
+bgMusic.volume = 0.45; // Volume de 0.0 a 1.0
+
 let soundEnabled = false;
-let noteIndex = 0;
-let noteTimer = null;
-let trackGain = null;
-let trackFilter = null;
-
-const melodyNotes = [261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63];
-
-function playNote(freq) {
-  if (!audioCtx || !soundEnabled) return;
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(freq, now);
-
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(0.045, now + 0.04);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  osc.start(now);
-  osc.stop(now + 0.38);
-}
 
 function startAudio() {
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContextClass();
-
-    // Ruído suave simulando o carrinho nos trilhos
-    const bufferSize = audioCtx.sampleRate * 2;
-    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const noiseSource = audioCtx.createBufferSource();
-    noiseSource.buffer = noiseBuffer;
-    noiseSource.loop = true;
-
-    trackFilter = audioCtx.createBiquadFilter();
-    trackFilter.type = 'bandpass';
-    trackFilter.frequency.value = 260;
-    trackFilter.Q.value = 1.4;
-
-    trackGain = audioCtx.createGain();
-    trackGain.gain.value = 0.0;
-
-    noiseSource.connect(trackFilter);
-    trackFilter.connect(trackGain);
-    trackGain.connect(audioCtx.destination);
-    noiseSource.start();
-  }
-
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-
   soundEnabled = true;
-  if (trackGain) {
-    trackGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.15);
-  }
-
-  clearInterval(noteTimer);
-  noteTimer = setInterval(() => {
-    if (!soundEnabled || speedMode === 0) return;
-    const freq = melodyNotes[noteIndex % melodyNotes.length];
-    playNote(freq);
-    noteIndex++;
-  }, 280);
+  bgMusic.play().catch((err) => {
+    console.warn('Não foi possível reproduzir o áudio:', err);
+  });
 }
 
 function stopAudio() {
   soundEnabled = false;
-  clearInterval(noteTimer);
-  if (trackGain && audioCtx) {
-    trackGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.1);
-  }
+  bgMusic.pause();
 }
 
 function updateTrackSound(speedFactor) {
-  if (!soundEnabled || !audioCtx || !trackFilter || !trackGain) return;
-  const targetFreq = speedMode === 0 ? 140 : 220 + speedFactor * 420;
-  const targetVol = speedMode === 0 ? 0.005 : Math.min(0.09, 0.02 + speedFactor * 0.04);
-  trackFilter.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.1);
-  trackGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.1);
+  if (!soundEnabled) return;
+  // Opcional: ajusta levemente o volume conforme a velocidade do carrinho
+  if (speedMode === 0) {
+    bgMusic.volume = 0.2;
+  } else {
+    bgMusic.volume = Math.min(0.65, 0.35 + speedFactor * 0.12);
+  }
 }
+
 
 // Controles de câmera, velocidade e som
 let firstPerson = false;
